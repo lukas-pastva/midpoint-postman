@@ -852,8 +852,12 @@ def any_type_folder():
             request("List all", "GET", base, query=GET_QUERY, description="GET /{type}. Returns everything, without paging."),
             request("Get", "GET", one, query=GET_QUERY, description="GET /{type}/{oid}"),
             request("Create", "POST", base, expect=(201, 202), query=MODIFY_QUERY, dangerous=True,
-                    description="POST /{type}. The root element of the body must match the type: `user` for `users`, `role` for `roles` and so on.",
-                    body={"role": {"name": "postman-any-{{runId}}"}}),
+                    description=(
+                        "POST /{type}. The root element of the body must match the type: `user` for `users`, `role` "
+                        "for `roles` and so on. The test script stores the OID of the new object in `oid`, so the "
+                        "requests below work with it."),
+                    body={"role": {"name": "postman-any-{{runId}}"}},
+                    tests=save_oid_from_location("oid")),
             request("Modify (PATCH)", "PATCH", one, expect=(204,), query=MODIFY_QUERY, dangerous=True,
                     description="PATCH /{type}/{oid}",
                     body=delta("description", "Modified through the REST API")),
@@ -866,9 +870,6 @@ def any_type_folder():
             request("Upsert", "PUT", f"{REST}/upsert/{{{{type}}}}", expect=(200, 201), query=MODIFY_QUERY, dangerous=True,
                     description="PUT /upsert/{type}. Creates the object or applies the difference.",
                     body={"role": {"oid": "{{oid}}", "name": "postman-any-{{runId}}"}}),
-            request("Delete", "DELETE", one, expect=(204,), dangerous=True,
-                    query=[("options", "raw", "Model execute option, for example raw or force.", False)],
-                    description="DELETE /{type}/{oid}"),
             request("Generate value for item", "POST", f"{one}/generate", dangerous=True,
                     description="POST /{type}/{oid}/generate. With `execute: true` the generated value is stored in the object.",
                     body={"policyItemsDefinition": {"policyItemDefinition": [
@@ -877,6 +878,10 @@ def any_type_folder():
                     description="POST /{type}/{oid}/validate. Changes nothing.",
                     body={"policyItemsDefinition": {"policyItemDefinition": [
                         {"target": {"path": "credentials/password/value"}, "value": "{{sampleValue}}"}]}}),
+            request("Delete", "DELETE", one, expect=(204,), dangerous=True,
+                    query=[("options", "raw", "Model execute option, for example raw or force.", False)],
+                    description="DELETE /{type}/{oid}. The test script then empties the variable `oid`.",
+                    tests=forget("oid")),
         ])
 
 
@@ -1381,7 +1386,7 @@ VARIABLES = [
     ("sampleValue", "Example-Value-2026", "Value checked by the validate requests."),
     ("newPassword", "", "New password for the request Reset password of user."),
     ("type", "roles", "REST name of the object type for the folder Any object type."),
-    ("oid", "", "OID for the folder Any object type."),
+    ("oid", "", "OID for the folder Any object type. Set it yourself, or let its request Create fill it in."),
     ("importResourceOid", "", "OID of a resource for import and smart integration."),
     ("shadowResourceOid", "", "OID of the resource of the first shadow found. Filled in by Search shadows."),
     ("importObjectClass", "", "Object class to import, for example inetOrgPerson."),

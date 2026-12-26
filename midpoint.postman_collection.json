@@ -94,7 +94,7 @@
     {
       "key": "oid",
       "value": "",
-      "description": "OID for the folder Any object type."
+      "description": "OID for the folder Any object type. Set it yourself, or let its request Create fill it in."
     },
     {
       "key": "importResourceOid",
@@ -20578,7 +20578,14 @@
                 "exec": [
                   "pm.test(\"Status is 201 or 202\", function () {",
                   "    pm.expect(pm.response.code).to.be.oneOf([201, 202]);",
-                  "});"
+                  "});",
+                  "var location = pm.response.headers.get(\"Location\");",
+                  "if (location && (pm.response.code === 201 || pm.response.code === 202)) {",
+                  "    pm.collectionVariables.set(\"oid\", location.split(\"/\").pop());",
+                  "} else {",
+                  "    // The create failed: make sure the next requests do not touch some other object.",
+                  "    pm.collectionVariables.set(\"oid\", \"\");",
+                  "}"
                 ]
               }
             }
@@ -20614,7 +20621,7 @@
                 }
               ]
             },
-            "description": "POST /{type}. The root element of the body must match the type: `user` for `users`, `role` for `roles` and so on.\n\n**Guarded.** This request changes or stops something the collection did not create, so it is skipped unless the variable `allowDangerous` is `true`.",
+            "description": "POST /{type}. The root element of the body must match the type: `user` for `users`, `role` for `roles` and so on. The test script stores the OID of the new object in `oid`, so the requests below work with it.\n\n**Guarded.** This request changes or stops something the collection did not create, so it is skipped unless the variable `allowDangerous` is `true`.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"role\": {\n    \"name\": \"postman-any-{{runId}}\"\n  }\n}",
@@ -20940,71 +20947,6 @@
           "response": []
         },
         {
-          "name": "Delete",
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "// Safety latch: this request changes or stops something the collection did not create.",
-                  "// It is skipped unless the variable allowDangerous is set to \"true\".",
-                  "if (String(pm.variables.get(\"allowDangerous\")) !== \"true\") {",
-                  "    console.log(\"Skipped \" + pm.info.requestName + \": set allowDangerous to true to send it.\");",
-                  "    if (pm.execution && pm.execution.skipRequest) {",
-                  "        pm.execution.skipRequest();",
-                  "    } else {",
-                  "        throw new Error(\"Skipped: allowDangerous is not true\");",
-                  "    }",
-                  "}"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Status is 204\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([204]);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "DELETE",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/ws/rest/{{type}}/{{oid}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "ws",
-                "rest",
-                "{{type}}",
-                "{{oid}}"
-              ],
-              "query": [
-                {
-                  "key": "options",
-                  "value": "raw",
-                  "description": "Model execute option, for example raw or force.",
-                  "disabled": true
-                }
-              ]
-            },
-            "description": "DELETE /{type}/{oid}\n\n**Guarded.** This request changes or stops something the collection did not create, so it is skipped unless the variable `allowDangerous` is `true`."
-          },
-          "response": []
-        },
-        {
           "name": "Generate value for item",
           "event": [
             {
@@ -21125,6 +21067,72 @@
                 }
               }
             }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Safety latch: this request changes or stops something the collection did not create.",
+                  "// It is skipped unless the variable allowDangerous is set to \"true\".",
+                  "if (String(pm.variables.get(\"allowDangerous\")) !== \"true\") {",
+                  "    console.log(\"Skipped \" + pm.info.requestName + \": set allowDangerous to true to send it.\");",
+                  "    if (pm.execution && pm.execution.skipRequest) {",
+                  "        pm.execution.skipRequest();",
+                  "    } else {",
+                  "        throw new Error(\"Skipped: allowDangerous is not true\");",
+                  "    }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([204]);",
+                  "});",
+                  "if (pm.response.code === 204) { pm.collectionVariables.set(\"oid\", \"\"); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ws/rest/{{type}}/{{oid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ws",
+                "rest",
+                "{{type}}",
+                "{{oid}}"
+              ],
+              "query": [
+                {
+                  "key": "options",
+                  "value": "raw",
+                  "description": "Model execute option, for example raw or force.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "DELETE /{type}/{oid}. The test script then empties the variable `oid`.\n\n**Guarded.** This request changes or stops something the collection did not create, so it is skipped unless the variable `allowDangerous` is `true`."
           },
           "response": []
         }
