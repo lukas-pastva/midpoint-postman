@@ -86,6 +86,13 @@ MIDPOINT_PASSWORD=... python3 tools/coverage.py --url http://localhost:8080/midp
 It prints the operations that no request uses and the requests that match no operation. Use it
 after a midPoint upgrade to see what was added or removed.
 
+Without a running midPoint, compare with the list taken from the source code. The one for 4.11 is
+in the repository; `tools/operations-from-source.py` makes one from a checkout of another version:
+
+```bash
+python3 tools/coverage.py tools/operations-4.11.json
+```
+
 ## Changing the collection
 
 Do not edit the JSON by hand; it is generated:
@@ -112,7 +119,7 @@ curl -s http://127.0.0.1:18080/__state    # {"objects": [], "problems": []} afte
 
 | Check | Result |
 |---|---|
-| Coverage against the controllers of midPoint 4.11 (`support-4.11`: `ModelRestController`, `ExtensionSchemaRestController`, `SmartIntegrationRestController`, `ConnectorDevelopmentRestController`, `ClusterRestController`, `RestApiIndex`) | All 94 operations under `/ws` have a request; no request is without an operation |
+| Coverage against the controllers of midPoint 4.11 (`support-4.11`: `ModelRestController`, `ExtensionSchemaRestController`, `SmartIntegrationRestController`, `ConnectorDevelopmentRestController`, `ClusterRestController`, `RestApiIndex`) | All 94 operations under `/ws` have a request; no request is without an operation (`python3 tools/coverage.py tools/operations-4.11.json`) |
 | Postman Collection Format v2.1.0 JSON schema | Valid |
 | Newman 6.2.3 against `tools/stub-server.py`, `allowDangerous=false` | 322 requests sent, 83 skipped, 328 assertions, 0 failures; nothing left behind |
 | `tools/browser-runner.js` against the same server | Sends the same 322 requests as Newman, 0 failures |

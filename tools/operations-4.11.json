@@ -1,0 +1,667 @@
+[
+ {
+  "urlPattern": "/midpoint/ws/cluster/event/invalidation/",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ClusterRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/cluster/event/invalidation/{type}",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ClusterRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/cluster/event/invalidation/{type}/{oid}",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ClusterRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/cluster/event/terminateSession/",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ClusterRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/cluster/event/listUserSession",
+  "methods": [
+   "GET"
+  ],
+  "controller": "ClusterRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/cluster/scheduler/information",
+  "methods": [
+   "GET"
+  ],
+  "controller": "ClusterRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/cluster/scheduler/stop",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ClusterRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/cluster/scheduler/start",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ClusterRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/cluster/tasks/{oid}/stop",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ClusterRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/cluster/reportFiles",
+  "methods": [
+   "GET"
+  ],
+  "controller": "ClusterRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/cluster/reportFiles",
+  "methods": [
+   "DELETE"
+  ],
+  "controller": "ClusterRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/cluster/tasks/{oid}",
+  "methods": [
+   "GET"
+  ],
+  "controller": "ClusterRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/connector-generator/rpc/startFromNew",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ConnectorDevelopmentRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/connector-generator/rpc/startFromExisting",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ConnectorDevelopmentRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/connector-generator/rpc/isManifestBasedConnector",
+  "methods": [
+   "GET"
+  ],
+  "controller": "ConnectorDevelopmentRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/connector-generator/rpc/continueFrom",
+  "methods": [
+   "GET"
+  ],
+  "controller": "ConnectorDevelopmentRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/connector-generator/rpc/createConnectorSubmitOperation",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ConnectorDevelopmentRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/connector-generator/rpc/createConnectorStatus",
+  "methods": [
+   "GET"
+  ],
+  "controller": "ConnectorDevelopmentRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/connector-generator/rpc/copyConnectorSubmitOperation",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ConnectorDevelopmentRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/connector-generator/rpc/copyConnectorStatus",
+  "methods": [
+   "GET"
+  ],
+  "controller": "ConnectorDevelopmentRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/connector-generator/rpc/discoverBasicInformationSubmitOperation",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ConnectorDevelopmentRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/connector-generator/rpc/discoverBasicInformationStatusInfo",
+  "methods": [
+   "GET"
+  ],
+  "controller": "ConnectorDevelopmentRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/connector-generator/rpc/discoverDocumentationSubmitOperation",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ConnectorDevelopmentRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/connector-generator/rpc/discoverDocumentationStatusInfo",
+  "methods": [
+   "GET"
+  ],
+  "controller": "ConnectorDevelopmentRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/connector-generator/rpc/processDocumentationSubmitOperation",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ConnectorDevelopmentRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/connector-generator/rpc/processDocumentationStatusInfo",
+  "methods": [
+   "GET"
+  ],
+  "controller": "ConnectorDevelopmentRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/connector-generator/rpc/generateNativeSchemaSubmitOperation",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ConnectorDevelopmentRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/connector-generator/rpc/generateAuthenticationScriptSubmitOperation",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ConnectorDevelopmentRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/connector-generator/rpc/discoverConnectivityEndpointSubmitOperation",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ConnectorDevelopmentRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/connector-generator/rpc/discoverConnectivityEndpointStatusInfo",
+  "methods": [
+   "GET"
+  ],
+  "controller": "ConnectorDevelopmentRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/connector-generator/rpc/generateArtifactSubmitOperation",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ConnectorDevelopmentRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/connector-generator/rpc/generateArtifactStatusInfo",
+  "methods": [
+   "GET"
+  ],
+  "controller": "ConnectorDevelopmentRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/connector-generator/rpc/discoverObjectClassSubmitOperation",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ConnectorDevelopmentRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/connector-generator/rpc/discoverObjectClassStatusInfo",
+  "methods": [
+   "GET"
+  ],
+  "controller": "ConnectorDevelopmentRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/connector-generator/rpc/discoverObjectClassAttributesSubmitOperation",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ConnectorDevelopmentRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/connector-generator/rpc/discoverObjectClassAttributesStatusInfo",
+  "methods": [
+   "GET"
+  ],
+  "controller": "ConnectorDevelopmentRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/connector-generator/rpc/discoverObjectClassEndpointsSubmitOperation",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ConnectorDevelopmentRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/connector-generator/rpc/refreshSchemaSubmitOperation",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ConnectorDevelopmentRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/connector-generator/rpc/discoverObjectClassEndpointsStatusInfo",
+  "methods": [
+   "GET"
+  ],
+  "controller": "ConnectorDevelopmentRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/connector-generator/rpc/refreshSchemaStatusInfo",
+  "methods": [
+   "GET"
+  ],
+  "controller": "ConnectorDevelopmentRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/connector-generator/rpc/downloadConnector",
+  "methods": [
+   "GET"
+  ],
+  "controller": "ConnectorDevelopmentRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/schema",
+  "methods": [
+   "GET"
+  ],
+  "controller": "ExtensionSchemaRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/schema/{name}",
+  "methods": [
+   "GET"
+  ],
+  "controller": "ExtensionSchemaRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/{type}/{oid}/generate",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/rpc/generate",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/{type}/{oid}/validate",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/rpc/validate",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/users/{id}/policy",
+  "methods": [
+   "GET"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/{type}/{id}",
+  "methods": [
+   "GET"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/self/",
+  "methods": [
+   "GET"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/self",
+  "methods": [
+   "GET"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/{type}/",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/{type}",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/{type}",
+  "methods": [
+   "GET"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/{type}/{id}",
+  "methods": [
+   "PUT"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/upsert/{type}",
+  "methods": [
+   "PUT"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/{type}/{id}",
+  "methods": [
+   "DELETE"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/{type}/{oid}",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/{type}/{oid}",
+  "methods": [
+   "PATCH"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/notifyChange",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/shadows/{oid}/owner",
+  "methods": [
+   "GET"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/shadows/{oid}/import",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/{type}/search",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/resources/{resourceOid}/import/{objectClass}",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/resources/{resourceOid}/test",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/tasks/{oid}/suspend",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/tasks/{oid}/resume",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/tasks/{oid}/run",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/rpc/executeScript",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/rpc/compare",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/log/size",
+  "methods": [
+   "GET"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/log",
+  "methods": [
+   "GET"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/users/{oid}/credential",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/threads",
+  "methods": [
+   "GET"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/tasks/threads",
+  "methods": [
+   "GET"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/tasks/{oid}/threads",
+  "methods": [
+   "GET"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/cases/{oid}/workItems/{id}/complete",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/cases/{oid}/workItems/{id}/delegate",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/cases/{oid}/workItems/{id}/claim",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/cases/{oid}/workItems/{id}/release",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/rest/cases/{oid}/cancel",
+  "methods": [
+   "POST"
+  ],
+  "controller": "ModelRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws",
+  "methods": [
+   "GET"
+  ],
+  "controller": "RestApiIndex"
+ },
+ {
+  "urlPattern": "/midpoint/ws",
+  "methods": [
+   "GET"
+  ],
+  "controller": "RestApiIndex"
+ },
+ {
+  "urlPattern": "/midpoint/ws/config",
+  "methods": [
+   "GET"
+  ],
+  "controller": "RestApiIndex"
+ },
+ {
+  "urlPattern": "/midpoint/ws/smart-integration/rpc/suggestObjectTypesSubmitOperation",
+  "methods": [
+   "POST"
+  ],
+  "controller": "SmartIntegrationRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/smart-integration/rpc/suggestObjectTypesStatusInfo",
+  "methods": [
+   "GET"
+  ],
+  "controller": "SmartIntegrationRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/smart-integration/rpc/suggestCorrelationsSubmitOperation",
+  "methods": [
+   "POST"
+  ],
+  "controller": "SmartIntegrationRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/smart-integration/rpc/suggestCorrelationsStatusInfo",
+  "methods": [
+   "GET"
+  ],
+  "controller": "SmartIntegrationRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/smart-integration/rpc/suggestMappingsSubmitOperation",
+  "methods": [
+   "POST"
+  ],
+  "controller": "SmartIntegrationRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/smart-integration/rpc/suggestMappingsStatusInfo",
+  "methods": [
+   "GET"
+  ],
+  "controller": "SmartIntegrationRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/smart-integration/rpc/suggestAssociationTypeSubmitOperation",
+  "methods": [
+   "POST"
+  ],
+  "controller": "SmartIntegrationRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/smart-integration/rpc/suggestAssociationTypeStatusInfo",
+  "methods": [
+   "GET"
+  ],
+  "controller": "SmartIntegrationRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/smart-integration/rpc/suggestFocusTypeSubmitOperation",
+  "methods": [
+   "POST"
+  ],
+  "controller": "SmartIntegrationRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/smart-integration/rpc/suggestFocusTypeStatusInfo",
+  "methods": [
+   "GET"
+  ],
+  "controller": "SmartIntegrationRestController"
+ },
+ {
+  "urlPattern": "/midpoint/ws/smart-integration/rpc/getAiInfo",
+  "methods": [
+   "GET"
+  ],
+  "controller": "SmartIntegrationRestController"
+ }
+]
