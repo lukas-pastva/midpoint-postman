@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Compares the collection with the list of REST operations a running midPoint reports about itself.
+"""Compares the collection with a list of the REST operations of midPoint.
 
-midPoint publishes that list at <base>/ws (see "Start here / List of REST operations"). Save the
-JSON answer to a file and run:
+The list for midPoint 4.11 is in the repository, taken from the source code of the controllers
+(tools/operations-from-source.py makes one for another version):
 
-    python3 tools/coverage.py index.json
+    python3 tools/coverage.py tools/operations-4.11.json
 
-or let the tool download it (the password is read from the environment variable MIDPOINT_PASSWORD):
+midPoint is also meant to publish the list itself at <base>/ws (see "Start here / List of REST
+operations"), and the tool can download it; the password is read from the environment variable
+MIDPOINT_PASSWORD. midPoint 4.11.2 answers 500 there, so on that version use the file above.
 
     MIDPOINT_PASSWORD=... python3 tools/coverage.py --url http://localhost:8080/midpoint --user administrator
 
@@ -21,6 +23,7 @@ import os
 import pathlib
 import re
 import sys
+import urllib.error
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -37,8 +40,12 @@ def load_index(arguments):
         token = base64.b64encode(f"{user}:{password}".encode()).decode()
         request = urllib.request.Request(base + "/ws", headers={"Accept": "application/json",
                                                                "Authorization": "Basic " + token})
-        with urllib.request.urlopen(request, timeout=30) as response:
-            return json.load(response)
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                return json.load(response)
+        except urllib.error.HTTPError as error:
+            sys.exit(f"GET {base}/ws answered {error.code}. midPoint 4.11.2 answers 500 there; compare with the "
+                     f"list from the source code instead: python3 tools/coverage.py tools/operations-4.11.json")
     return json.loads(pathlib.Path(arguments[0]).read_text(encoding="utf-8"))
 
 

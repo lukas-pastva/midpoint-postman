@@ -6,7 +6,8 @@ platform by Evolveum.
 
 It covers every operation that the REST controllers of midPoint 4.11 define: 405 requests, each with
 a description, a sample body and a test of the status code. midPoint has no OpenAPI description to
-import, so the collection is built from the source code of the controllers.
+import, so the collection is built from the source code of the controllers and then run against
+midPoint 4.11.2; [what that run covered](#what-has-been-tested) is at the end.
 
 | Folder | Requests | What is in it |
 |---|---:|---|
@@ -41,7 +42,8 @@ the authorization of the collection to Bearer Token.
   the new object in a variable such as `userOid`, the next requests use it, and *Delete* removes the
   object again. Created objects are named `postman-<type>-<runId>`.
 - **Read-only folders** exist for types that midPoint creates itself (shadows, nodes, cases, ...).
-  Their *Search* remembers the first object found, so that *Get* has something to show.
+  Their *Search* remembers the first object found, so that *Get* has something to show. Shadows
+  are read with `options=raw` or `noFetch`, so the folder does not contact your resources.
 - **Nothing is sent to a wrong address.** A request whose URL or body refers to an empty variable
   is skipped.
 - **Guarded requests.** 47 requests change or stop something the collection did not create: they
@@ -76,22 +78,19 @@ authentication to the browser. The comment at the top of the file says how to us
 
 ## Does it match my midPoint version?
 
-midPoint lists its REST operations at `<baseUrl>/ws` (the request *Start here → List of REST
-operations*). `tools/coverage.py` compares that list with the collection, in both directions:
-
-```bash
-MIDPOINT_PASSWORD=... python3 tools/coverage.py --url http://localhost:8080/midpoint --user administrator
-```
-
-It prints the operations that no request uses and the requests that match no operation. Use it
-after a midPoint upgrade to see what was added or removed.
-
-Without a running midPoint, compare with the list taken from the source code. The one for 4.11 is
-in the repository; `tools/operations-from-source.py` makes one from a checkout of another version:
+`tools/coverage.py` compares the collection with a list of the REST operations of midPoint, in both
+directions: it prints the operations that no request uses and the requests that match no operation.
+The list for 4.11 is in the repository, taken from the source code of the controllers;
+`tools/operations-from-source.py` makes one from a checkout of another version. Use it after a
+midPoint upgrade to see what was added or removed.
 
 ```bash
 python3 tools/coverage.py tools/operations-4.11.json
 ```
+
+midPoint is also meant to publish the list itself at `<baseUrl>/ws` (the request *Start here → List
+of REST operations*), and the tool can read it with `--url <baseUrl> --user <name>`. On midPoint
+4.11.2 that address answers `500`, see [below](#found-in-midpoint-on-the-way).
 
 ## Changing the collection
 
@@ -119,21 +118,50 @@ curl -s http://127.0.0.1:18080/__state    # {"objects": [], "problems": []} afte
 
 | Check | Result |
 |---|---|
-| Coverage against the controllers of midPoint 4.11 (`support-4.11`: `ModelRestController`, `ExtensionSchemaRestController`, `SmartIntegrationRestController`, `ConnectorDevelopmentRestController`, `ClusterRestController`, `RestApiIndex`) | All 94 operations under `/ws` have a request; no request is without an operation (`python3 tools/coverage.py tools/operations-4.11.json`) |
+| Coverage against the controllers of midPoint 4.11 (`support-4.11`: `ModelRestController`, `ExtensionSchemaRestController`, `SmartIntegrationRestController`, `ConnectorDevelopmentRestController`, `ClusterRestController`, `RestApiIndex`) | All 94 operations under `/ws` have a request; no request is without an operation |
 | Postman Collection Format v2.1.0 JSON schema | Valid |
-| Newman 6.2.3 against `tools/stub-server.py`, `allowDangerous=false` | 322 requests sent, 83 skipped, 328 assertions, 0 failures; nothing left behind |
-| `tools/browser-runner.js` against the same server | Sends the same 322 requests as Newman, 0 failures |
-| **A live midPoint** | **Not yet.** |
+| Newman 6.2.3 against `tools/stub-server.py`, `allowDangerous=false` | 325 requests sent, 80 skipped, 331 assertions, 0 failures; nothing left behind |
+| The same with `allowDangerous=true` | 344 requests sent, 350 assertions, 0 failures; nothing left behind |
+| `tools/browser-runner.js` against the same server | Sends the same 325 requests as Newman, 0 failures |
+| **midPoint 4.11.2**, one node, PostgreSQL repository, one LDAP resource; whole collection through `tools/browser-runner.js` from a signed-in browser tab, as `administrator`, `allowDangerous=false` (2026-12-26) | **325 requests sent, 80 skipped, 331 assertions, 0 failures**; no `postman-...` object left behind |
+| The folder *Any object type* on the same midPoint with `allowDangerous=true` | 10 requests sent, 0 failures; the role it created is deleted again |
 
-The last line matters. The stand-in server proves that the requests are chained correctly and that
-every folder cleans up after itself; it does not know midPoint's schema. Paths, methods, parameters
-and expected status codes are taken from the controllers, and the sample bodies follow the XSD
-schemas and the examples in the midPoint documentation, but until the collection has run against a
-real midPoint, a sample body may still be rejected. If you find one, please open an issue.
+The first run against the real midPoint failed in four requests, which the stand-in server could not
+have found: the search and the list of shadows (they need `options=raw` or a resource in the
+filter), the upsert of the sample resource (it answers `250`) and the list of REST operations (see
+below). They are fixed, and the stand-in server now answers the same way as midPoint.
 
-Smart integration and the connector generator need an AI service and the development tools to be
-configured; cluster operations are accepted only from another node. Their requests document the
-API, but most of them cannot be exercised on an ordinary installation.
+**What the run against midPoint did not send**, so what is still checked only against the source
+code, the XSD schemas and the examples in the documentation:
+
+- 33 requests that need an object that installation does not have, or a value you have to choose:
+  a case with a work item, a certification campaign, a report output, a simulation result, role
+  analysis objects, a schema object, an extension schema file, a report file on a node, and the
+  objects of smart integration and of the connector generator. Smart integration needs an AI
+  service and the connector generator needs the development tools to be switched on; with neither,
+  only one request of each folder could be sent.
+- 40 of the 47 guarded requests: work items, password reset, import from a resource, the log level
+  in the system configuration, `notifyChange`, the cluster operations and the heap dump. The cluster
+  operations are accepted only from another node; a user gets `403`, as the two cluster requests
+  that were sent confirm.
+
+If one of them is rejected by your midPoint, please open an issue.
+
+## Found in midPoint on the way
+
+`GET <baseUrl>/ws`, the list of REST operations, answers `500` on midPoint 4.11.2:
+
+```
+java.lang.NullPointerException: Cannot invoke
+"org.springframework.web.servlet.mvc.condition.PatternsRequestCondition.getPatterns()" because the
+return value of "org.springframework.web.servlet.mvc.method.RequestMappingInfo.getPatternsCondition()" is null
+```
+
+`RestApiIndex.OperationInfo.operationJsonStream()` reads `mappingInfo.getPatternsCondition()`, which
+Spring MVC leaves `null` when it matches paths by parsed patterns (`PathPatternParser`); the
+patterns are then in `getPathPatternsCondition()`. The same line is on the `master` branch (looked
+at on 2026-12-26). The request *Start here → List of REST operations* accepts both answers, so it
+will show when this is fixed.
 
 ## Licence
 
