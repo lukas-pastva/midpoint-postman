@@ -1,0 +1,7 @@
+.DS_Store
+__pycache__/
+node_modules/
+# local copies with real addresses or passwords
+*.local.json
+.env
+.envrc
