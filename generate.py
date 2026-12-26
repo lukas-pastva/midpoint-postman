@@ -154,6 +154,19 @@ if (pm.response.code === 200 && !pm.collectionVariables.get("{variable}")) {{
 """
 
 
+def save_first_resource(variable):
+    """After a search of shadows: remember the resource of the first shadow found, if nothing is remembered yet."""
+    return f"""
+if (pm.response.code === 200 && !pm.collectionVariables.get("{variable}")) {{
+    var shadows = (pm.response.json().object || {{}}).object;
+    if (shadows && !Array.isArray(shadows)) {{ shadows = [shadows]; }}
+    if (shadows && shadows.length && shadows[0].resourceRef) {{
+        pm.collectionVariables.set("{variable}", shadows[0].resourceRef.oid);
+    }}
+}}
+"""
+
+
 def forget(variable):
     return f"""
 if (pm.response.code === 204) {{ pm.collectionVariables.set("{variable}", ""); }}
@@ -354,7 +367,7 @@ def read_requests(rest, element, label, plural, *, autofill):
     ]
 
 
-def write_requests(rest, element, label, body, *, put_expect=(201,)):
+def write_requests(rest, element, label, body, *, put_expect=(201,), upsert_expect=(200, 201), upsert_note=""):
     variable = oid_variable(element)
     replaced = dict(body, oid=f"{{{{{variable}}}}}", description="Replaced by the midPoint Postman collection (PUT)")
     upserted = dict(body, oid=f"{{{{{variable}}}}}", description="Updated by the midPoint Postman collection (upsert)")
@@ -384,8 +397,8 @@ def write_requests(rest, element, label, body, *, put_expect=(201,)):
             description=(
                 f"Creates the {label} when the OID in the body is missing or unknown (`201`), otherwise computes the "
                 f"difference between the stored object and the body and applies it (`200`). The answer contains the "
-                f"resulting object. Added in midPoint 4.11."),
-            expect=(200, 201), query=MODIFY_QUERY, body={element: upserted}),
+                f"resulting object. Added in midPoint 4.11." + upsert_note),
+            expect=upsert_expect, query=MODIFY_QUERY, body={element: upserted}),
     ]
 
 
@@ -600,7 +613,10 @@ def resource_folder():
                 "the outcome is in `status` and `partialResults` of the body. The sample resource fails, as its "
                 "file does not exist."),
             ),
-        *write_requests("resources", "resource", "resource", body),
+        *write_requests(
+            "resources", "resource", "resource", body, upsert_expect=(200, 201, 250),
+            upsert_note=(" For the sample resource midPoint answers `250` (partial error): the change is stored, "
+                         "but the schema cannot be completed, because the CSV file does not exist.")),
         delete_request("resources", "resource", "resource"),
         request(
             "Import from resource", "POST", f"{REST}/resources/{{{{importResourceOid}}}}/import/{{{{importObjectClass}}}}",
@@ -619,15 +635,40 @@ def resource_folder():
 
 def shadow_folder():
     shadow = "{{shadowOid}}"
-    items = read_requests("shadows", "shadow", "shadow", "shadows", autofill=True) + [
+    raw = ("options", "raw", "Read the shadows from the repository, as they are stored.", True)
+    items = [
+        request(
+            "Search shadows", "POST", f"{REST}/shadows/search",
+            description=(
+                "Searches shadows in the repository. `options=raw` is switched on on purpose: without `raw` a "
+                "search of shadows must name a resource (`resourceRef`) and an object class or kind in the filter, "
+                "otherwise midPoint answers `500` with *Resource not defined in a search query*. "
+                "If the variables `shadowOid` and `shadowResourceOid` are empty, the test script stores the first "
+                "shadow found and its resource in them for the requests below."),
+            query=[raw, *SEARCH_QUERY[1:]],
+            body={"query": {"paging": {"orderBy": "name", "offset": 0, "maxSize": 10}}},
+            tests=save_first_oid("shadowOid") + save_first_resource("shadowResourceOid")),
+        request(
+            "List all shadows", "GET", f"{REST}/shadows",
+            description=(
+                "Returns **all** shadows at once, without paging; on a system with many accounts use Search shadows "
+                "with `paging` instead. Needs `options=raw` for the same reason as the search."),
+            query=[raw, *GET_QUERY[1:]]),
+        request(
+            "Get shadow", "GET", f"{REST}/shadows/{shadow}",
+            description=(
+                "Returns one shadow by OID. With `options=noFetch` (switched on here) the answer is what midPoint "
+                "has stored. Switch the option off to make midPoint read the object from the resource and return "
+                "its current attributes; that fails when the resource cannot be reached."),
+            query=[("options", "noFetch", "Do not contact the resource.", True), *GET_QUERY[1:]]),
         request(
             "Search shadows: accounts of a resource", "POST", f"{REST}/shadows/search",
             description=(
-                "Shadows are searched in the repository unless the filter names a resource and an object class or "
-                "kind; then midPoint reads the resource. With `options=noFetch` only the repository is used. "
-                "Set `importResourceOid` to the OID of the resource."),
+                "The filter names a resource and a kind, so `raw` is not needed. With `options=noFetch` only the "
+                "repository is searched; switch it off to make midPoint read the accounts from the resource. "
+                "The resource is taken from `shadowResourceOid`, which Search shadows fills in."),
             query=[("options", "noFetch", "Do not contact the resource.", True)],
-            body={"query": {"filter": {"text": "resourceRef matches (oid = \"{{importResourceOid}}\") and kind = \"account\""},
+            body={"query": {"filter": {"text": "resourceRef matches (oid = \"{{shadowResourceOid}}\") and kind = \"account\""},
                             "paging": {"maxSize": 10}}}),
         request(
             "Get owner of shadow", "GET", f"{REST}/shadows/{shadow}/owner", expect=(200, 404),
@@ -864,15 +905,22 @@ pm.test("Answer contains a user", function () {
                     description="The API speaks XML, JSON and YAML. XML is what you get when you send no `Accept` header."),
             request("Who am I (YAML)", "GET", f"{REST}/self", accept="application/yaml",
                     description="The same in YAML. For request bodies use `Content-Type: application/yaml`."),
-            request("List of REST operations", "GET", "/ws",
+            request("List of REST operations", "GET", "/ws", expect=(200, 500),
                     description=(
-                        "midPoint lists its own REST operations here: URL pattern, HTTP methods and media types. "
-                        "It is not OpenAPI, but it is the authoritative list for the running version. The API is "
-                        "available under three equivalent prefixes: `/ws/rest`, `/api/model` and `/rest/model` "
-                        "(and likewise `/ws/schema`, `/api/schema`, ...)."),
+                        "midPoint is meant to list its own REST operations here: URL pattern, HTTP methods and media "
+                        "types. **midPoint 4.11.2 answers `500` instead**, with a `NullPointerException` from "
+                        "`RestApiIndex`: the class reads `RequestMappingInfo.getPatternsCondition()`, which is "
+                        "`null` when Spring MVC matches paths by parsed patterns. The test accepts both answers; the "
+                        "operations of 4.11 are listed in `tools/operations-4.11.json` of the repository, taken "
+                        "from the source code. The API is available under three equivalent prefixes: `/ws/rest`, "
+                        "`/api/model` and `/rest/model` (and likewise `/ws/schema`, `/api/schema`, ...)."),
                     tests="""
-pm.test("Answer is a list of operations", function () {
-    pm.expect(pm.response.json()).to.be.an("array");
+pm.test("Answer is a list of operations, or the known error", function () {
+    if (pm.response.code === 200) {
+        pm.expect(pm.response.json()).to.be.an("array");
+    } else {
+        pm.expect(pm.response.text()).to.include("getPatternsCondition");
+    }
 });
 """),
             request("Health", "GET", "/actuator/health", noauth=True,
@@ -1334,7 +1382,8 @@ VARIABLES = [
     ("newPassword", "", "New password for the request Reset password of user."),
     ("type", "roles", "REST name of the object type for the folder Any object type."),
     ("oid", "", "OID for the folder Any object type."),
-    ("importResourceOid", "", "OID of a resource for import, shadow search and smart integration."),
+    ("importResourceOid", "", "OID of a resource for import and smart integration."),
+    ("shadowResourceOid", "", "OID of the resource of the first shadow found. Filled in by Search shadows."),
     ("importObjectClass", "", "Object class to import, for example inetOrgPerson."),
     ("workItemId", "", "Identifier (@id) of a work item inside a case."),
     ("delegateOid", "", "OID of the user a work item is delegated to."),

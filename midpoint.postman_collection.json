@@ -99,7 +99,12 @@
     {
       "key": "importResourceOid",
       "value": "",
-      "description": "OID of a resource for import, shadow search and smart integration."
+      "description": "OID of a resource for import and smart integration."
+    },
+    {
+      "key": "shadowResourceOid",
+      "value": "",
+      "description": "OID of the resource of the first shadow found. Filled in by Search shadows."
     },
     {
       "key": "importObjectClass",
@@ -513,11 +518,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status is 200\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "pm.test(\"Status is 200 or 500\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 500]);",
                   "});",
-                  "pm.test(\"Answer is a list of operations\", function () {",
-                  "    pm.expect(pm.response.json()).to.be.an(\"array\");",
+                  "pm.test(\"Answer is a list of operations, or the known error\", function () {",
+                  "    if (pm.response.code === 200) {",
+                  "        pm.expect(pm.response.json()).to.be.an(\"array\");",
+                  "    } else {",
+                  "        pm.expect(pm.response.text()).to.include(\"getPatternsCondition\");",
+                  "    }",
                   "});"
                 ]
               }
@@ -540,7 +549,7 @@
                 "ws"
               ]
             },
-            "description": "midPoint lists its own REST operations here: URL pattern, HTTP methods and media types. It is not OpenAPI, but it is the authoritative list for the running version. The API is available under three equivalent prefixes: `/ws/rest`, `/api/model` and `/rest/model` (and likewise `/ws/schema`, `/api/schema`, ...)."
+            "description": "midPoint is meant to list its own REST operations here: URL pattern, HTTP methods and media types. **midPoint 4.11.2 answers `500` instead**, with a `NullPointerException` from `RestApiIndex`: the class reads `RequestMappingInfo.getPatternsCondition()`, which is `null` when Spring MVC matches paths by parsed patterns. The test accepts both answers; the operations of 4.11 are listed in `tools/operations-4.11.json` of the repository, taken from the source code. The API is available under three equivalent prefixes: `/ws/rest`, `/api/model` and `/rest/model` (and likewise `/ws/schema`, `/api/schema`, ...)."
           },
           "response": []
         },
@@ -12380,8 +12389,8 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test(\"Status is 200 or 201\", function () {",
-                      "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                      "pm.test(\"Status is 200 or 201 or 250\", function () {",
+                      "    pm.expect(pm.response.code).to.be.oneOf([200, 201, 250]);",
                       "});"
                     ]
                   }
@@ -12419,7 +12428,7 @@
                     }
                   ]
                 },
-                "description": "Creates the resource when the OID in the body is missing or unknown (`201`), otherwise computes the difference between the stored object and the body and applies it (`200`). The answer contains the resulting object. Added in midPoint 4.11.",
+                "description": "Creates the resource when the OID in the body is missing or unknown (`201`), otherwise computes the difference between the stored object and the body and applies it (`200`). The answer contains the resulting object. Added in midPoint 4.11. For the sample resource midPoint answers `250` (partial error): the change is stored, but the schema cannot be completed, because the CSV file does not exist.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"resource\": {\n    \"name\": \"postman-resource-{{runId}}\",\n    \"description\": \"Updated by the midPoint Postman collection (upsert)\",\n    \"connectorRef\": {\n      \"oid\": \"{{csvConnectorOid}}\",\n      \"type\": \"ConnectorType\"\n    },\n    \"connectorConfiguration\": {\n      \"@ns\": \"http://midpoint.evolveum.com/xml/ns/public/connector/icf-1/connector-schema-3\",\n      \"configurationProperties\": {\n        \"@ns\": \"http://midpoint.evolveum.com/xml/ns/public/connector/icf-1/bundle/com.evolveum.polygon.connector-csv/com.evolveum.polygon.connector.csv.CsvConnector\",\n        \"filePath\": \"/tmp/postman-{{runId}}.csv\",\n        \"uniqueAttribute\": \"id\"\n      }\n    },\n    \"oid\": \"{{resourceOid}}\"\n  }\n}",
@@ -15748,6 +15757,14 @@
                       "    var found = (pm.response.json().object || {}).object;",
                       "    if (found && !Array.isArray(found)) { found = [found]; }",
                       "    if (found && found.length) { pm.collectionVariables.set(\"shadowOid\", found[0].oid); }",
+                      "}",
+                      "",
+                      "if (pm.response.code === 200 && !pm.collectionVariables.get(\"shadowResourceOid\")) {",
+                      "    var shadows = (pm.response.json().object || {}).object;",
+                      "    if (shadows && !Array.isArray(shadows)) { shadows = [shadows]; }",
+                      "    if (shadows && shadows.length && shadows[0].resourceRef) {",
+                      "        pm.collectionVariables.set(\"shadowResourceOid\", shadows[0].resourceRef.oid);",
+                      "    }",
                       "}"
                     ]
                   }
@@ -15766,7 +15783,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{baseUrl}}/ws/rest/shadows/search",
+                  "raw": "{{baseUrl}}/ws/rest/shadows/search?options=raw",
                   "host": [
                     "{{baseUrl}}"
                   ],
@@ -15780,8 +15797,7 @@
                     {
                       "key": "options",
                       "value": "raw",
-                      "description": "Return the object as stored, without applying definitions, templates or resource data. Other values: noFetch, noDiscovery, resolveNames, distinct. Repeat the parameter to combine.",
-                      "disabled": true
+                      "description": "Read the shadows from the repository, as they are stored."
                     },
                     {
                       "key": "include",
@@ -15809,7 +15825,7 @@
                     }
                   ]
                 },
-                "description": "Searches shadows. The body is a query: an optional `filter` (structured, or `text` in midPoint Query Language) and optional `paging` (`orderBy`, `orderDirection`, `offset`, `maxSize`). The result is in `object.object`; the key is missing when nothing matches. If the variable `shadowOid` is empty, the test script stores the OID of the first object found in it, so that the request Get shadow has something to read.",
+                "description": "Searches shadows in the repository. `options=raw` is switched on on purpose: without `raw` a search of shadows must name a resource (`resourceRef`) and an object class or kind in the filter, otherwise midPoint answers `500` with *Resource not defined in a search query*. If the variables `shadowOid` and `shadowResourceOid` are empty, the test script stores the first shadow found and its resource in them for the requests below.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"query\": {\n    \"paging\": {\n      \"orderBy\": \"name\",\n      \"offset\": 0,\n      \"maxSize\": 10\n    }\n  }\n}",
@@ -15846,7 +15862,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{baseUrl}}/ws/rest/shadows",
+                  "raw": "{{baseUrl}}/ws/rest/shadows?options=raw",
                   "host": [
                     "{{baseUrl}}"
                   ],
@@ -15859,8 +15875,7 @@
                     {
                       "key": "options",
                       "value": "raw",
-                      "description": "Return the object as stored, without applying definitions, templates or resource data. Other values: noFetch, noDiscovery, resolveNames, distinct. Repeat the parameter to combine.",
-                      "disabled": true
+                      "description": "Read the shadows from the repository, as they are stored."
                     },
                     {
                       "key": "include",
@@ -15882,7 +15897,7 @@
                     }
                   ]
                 },
-                "description": "Returns **all** shadows at once, without paging. Fine on a small system; on a large one use Search shadows with `paging` instead."
+                "description": "Returns **all** shadows at once, without paging; on a system with many accounts use Search shadows with `paging` instead. Needs `options=raw` for the same reason as the search."
               },
               "response": []
             },
@@ -15910,7 +15925,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{baseUrl}}/ws/rest/shadows/{{shadowOid}}",
+                  "raw": "{{baseUrl}}/ws/rest/shadows/{{shadowOid}}?options=noFetch",
                   "host": [
                     "{{baseUrl}}"
                   ],
@@ -15923,9 +15938,8 @@
                   "query": [
                     {
                       "key": "options",
-                      "value": "raw",
-                      "description": "Return the object as stored, without applying definitions, templates or resource data. Other values: noFetch, noDiscovery, resolveNames, distinct. Repeat the parameter to combine.",
-                      "disabled": true
+                      "value": "noFetch",
+                      "description": "Do not contact the resource."
                     },
                     {
                       "key": "include",
@@ -15947,7 +15961,7 @@
                     }
                   ]
                 },
-                "description": "Returns one shadow by OID. `404` when it does not exist."
+                "description": "Returns one shadow by OID. With `options=noFetch` (switched on here) the answer is what midPoint has stored. Switch the option off to make midPoint read the object from the resource and return its current attributes; that fails when the resource cannot be reached."
               },
               "response": []
             },
@@ -15997,10 +16011,10 @@
                     }
                   ]
                 },
-                "description": "Shadows are searched in the repository unless the filter names a resource and an object class or kind; then midPoint reads the resource. With `options=noFetch` only the repository is used. Set `importResourceOid` to the OID of the resource.",
+                "description": "The filter names a resource and a kind, so `raw` is not needed. With `options=noFetch` only the repository is searched; switch it off to make midPoint read the accounts from the resource. The resource is taken from `shadowResourceOid`, which Search shadows fills in.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"query\": {\n    \"filter\": {\n      \"text\": \"resourceRef matches (oid = \\\"{{importResourceOid}}\\\") and kind = \\\"account\\\"\"\n    },\n    \"paging\": {\n      \"maxSize\": 10\n    }\n  }\n}",
+                  "raw": "{\n  \"query\": {\n    \"filter\": {\n      \"text\": \"resourceRef matches (oid = \\\"{{shadowResourceOid}}\\\") and kind = \\\"account\\\"\"\n    },\n    \"paging\": {\n      \"maxSize\": 10\n    }\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"

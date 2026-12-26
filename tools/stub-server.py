@@ -2,8 +2,10 @@
 """A stand-in for midPoint, for testing the collection's own scripts without a midPoint.
 
 It keeps objects in memory and answers the object operations (create, get, search, modify, replace,
-upsert, delete) with the status codes and headers the real REST API uses. Everything else gets a
-plausible canned answer. It knows nothing about schemas, policies or authorizations, so it cannot
+upsert, delete) with the status codes and headers the real REST API uses, and repeats a few answers
+seen on midPoint 4.11.2: the failing list of operations, the search of shadows that needs `raw` or a
+resource, and the partial error on upsert of the sample resource. Everything else gets a plausible
+canned answer. It knows nothing about schemas, policies or authorizations, so it cannot
 tell whether a request body is right for midPoint; it tells whether the collection chains its
 requests correctly: that the OID of a created object reaches the next requests, that nothing is sent
 with an unresolved {{variable}}, and that every folder deletes what it created.
@@ -30,6 +32,10 @@ OBJECTS = {
         "data": {"name": "CsvConnector", "connectorType": "com.evolveum.polygon.connector.csv.CsvConnector"}},
     "11111111-0000-0000-0000-000000000002": {
         "type": "nodes", "element": "node", "seeded": True, "data": {"name": "stub"}},
+    "11111111-0000-0000-0000-000000000003": {
+        "type": "shadows", "element": "shadow", "seeded": True,
+        "data": {"name": "uid=stub,ou=people,dc=example,dc=com", "kind": "account",
+                 "resourceRef": {"oid": "11111111-0000-0000-0000-000000000004", "type": "c:ResourceType"}}},
 }
 PROBLEMS = []       # requests that should never have been sent
 NEXT_ID = [1]
@@ -113,7 +119,10 @@ class Handler(BaseHTTPRequestHandler):
         match = re.match(r"^/midpoint/ws/rest/(.*?)/?$", path)
         if not match:
             if path == "/midpoint/ws":
-                return self.reply(200, [])
+                # midPoint 4.11.2 fails here; see the request List of REST operations.
+                return self.reply(500, {"object": {"status": "fatal_error", "message": (
+                    'Cannot invoke "PatternsRequestCondition.getPatterns()" because the return value of '
+                    '"RequestMappingInfo.getPatternsCondition()" is null')}})
             if path == "/midpoint/ws/schema":
                 return self.reply(200, {"schema": [{"fileName": "extension.xsd"}]})
             if path.startswith("/midpoint/ws/schema/"):
@@ -141,11 +150,19 @@ class Handler(BaseHTTPRequestHandler):
             oid = data.pop("oid", None)
             if oid in OBJECTS:
                 OBJECTS[oid]["data"] = data
+                if segments[1] == "resources":
+                    # stored, but the schema of the sample resource cannot be completed
+                    return self.reply(250, {"object": {"status": "partial_error"}})
                 return self.reply(200, {element: dict(data, oid=oid)})
             oid = oid or str(uuid.uuid4())
             OBJECTS[oid] = {"type": segments[1], "element": element, "data": data}
             return self.reply(201, {element: dict(data, oid=oid)})
 
+        searching = len(segments) == 2 and segments[1] == "search" and method == "POST"
+        if first == "shadows" and (searching or len(segments) == 1 and method == "GET"):
+            if "options=raw" not in query and "resourceRef" not in raw:
+                return self.reply(500, {"object": {"status": "fatal_error",
+                                                   "message": "Resource not defined in a search query: null"}})
         if len(segments) == 1:
             if method == "GET":
                 return self.reply(200, self.object_list(first))
@@ -154,7 +171,7 @@ class Handler(BaseHTTPRequestHandler):
                 oid = data.pop("oid", None) or str(uuid.uuid4())
                 OBJECTS[oid] = {"type": first, "element": element, "data": data}
                 return self.reply(202 if first == "tasks" else 201, headers=self.location(first, oid))
-        if len(segments) == 2 and segments[1] == "search" and method == "POST":
+        if searching:
             return self.reply(200, self.object_list(first), headers={"X-Total-Count": str(len(OBJECTS))})
 
         oid = segments[1] if len(segments) > 1 else None
